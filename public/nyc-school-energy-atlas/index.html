@@ -103,7 +103,7 @@ a{color:var(--green)}
 </head>
 <body>
 <header><strong>NYC School Energy Atlas</strong>
-<nav aria-label="Sections" class="jump"><a href="#boroughs">Boroughs</a><a href="#history">Two readings</a><a href="#forecast">Weather</a><a href="#correlations">Correlations</a><a href="#funding">Funding calculator</a><a href="#peaks">Morning peaks</a></nav></header>
+<nav aria-label="Sections" class="jump"><a href="#boroughs">Boroughs</a><a href="#history">Two readings</a><a href="#forecast">Weather</a><a href="#correlations">Correlations</a><a href="#funding">Funding calculator</a></nav></header>
 <main>
 <div class="opening">
  <div class="eyebrow">New York City &nbsp; / &nbsp; 2017–2025 &nbsp; / &nbsp; Dylan K. Picart</div>
@@ -960,7 +960,7 @@ a{color:var(--green)}
 })();
 </script><div class="hero" id="funding">
  <div>
-  <div class="eyebrow">03 · Separate simulation &nbsp; / &nbsp; Capital planning</div>
+  <div class="eyebrow">Supplement · Lighting &nbsp; / &nbsp; Capital planning</div>
   <h2>Which school gets <em>new lights</em> first?</h2>
   <p>The city benchmarks cannot tell us a fixture’s wattage, operating hours or price. This example uses an invented three-school district, fictional bids and $60,000 for one summer installation.</p>
  </div>
@@ -973,7 +973,7 @@ a{color:var(--green)}
  </aside>
 </div>
 <section>
- <div class="eyebrow">Simulation · Funding</div>
+ <div class="eyebrow">Lighting · Funding</div>
  <h2>When does the money arrive?</h2>
  <p>Cedar could save $9,720 more per year than Birch. Its invoice exceeds available cash by $18,000. Try that amount at purchase, then switch to reimbursement.</p>
  <div class="panel">
@@ -1025,7 +1025,7 @@ a{color:var(--green)}
  <p class="note">The district has no bridge loan. It picks the affordable project with the largest annual savings. Simple payback divides net cost by annual dollar savings. All prices and awards are hypothetical.</p>
 </section>
 <section>
- <div class="eyebrow">Simulation · Power and energy</div>
+ <div class="eyebrow">Lighting · Power and energy</div>
  <h2>How much electricity could the district save?</h2>
  <p>The three schools used <strong>1,992 MWh</strong> over the full year. Each row shows the effect of upgrading just that school, assuming the same lighting service and hours.</p>
  <div class="scroll" tabindex="0" role="region" aria-label="Compare energy changes">
@@ -1057,18 +1057,11 @@ a{color:var(--green)}
   </table>
  </div>
  <p style="margin-top:20px"><strong>Birch, worked through.</strong> Replacing 800 fixtures with LEDs that draw 50 W less each cuts lighting demand by 40 kW (0.040 MW) when all are on. At 2,250 hours per year, that saves 90,000 kWh (90 MWh). At 18 cents per kWh the annual reduction is $16,200.</p>
- <p><strong>What the meters show.</strong> The highest combined hourly average we observed was 0.738 MW. All three schools reported in 1,222 of 1,260 scheduled morning hours in 2023. The lighting estimate alone cannot tell us how much that peak would fall.</p>
+ <p class="note">The example assumes 210 open days in 2023. Birch runs its lights for 10 hours on each of those days and adds 150 hours for other uses. Actual savings depend on operating hours.</p>
  <details><summary>What should the board verify before committing?</summary>
   <p>Check a year of bills, confirm the installed bid, count fixtures, and log lighting hours. With 20% fewer hours, Birch would save $12,960 a year. The estimate excludes demand charges, maintenance, heating and cooling interactions, and financing.</p>
   <p>Confirm eligible costs, matching funds, start dates and payment terms for a specific opportunity. After installation, compare power and hours under similar schedules. No award or measured savings are assumed.</p>
  </details>
-</section>
-<section id="peaks">
- <div class="eyebrow">04 · Separate simulation &nbsp; / &nbsp; Operations</div>
- <h2>Which mornings deserve a closer look?</h2>
- <p>A 6 p.m. forecast helps prioritize an equipment check the next morning. Using the prior school day’s reading alongside weather cut the average miss from 15.87 to 13.74 kW on 581 simulated school mornings.</p>
- <p>XGBoost and Random Forest averaged 13.33 and 13.34 kW of error. Resampling whole blocks of dates left their ranking uncertain. I would keep the linear model with recent demand while checking how staff value missed peaks and false alarms.</p>
- <p class="readout"><strong>One practical safeguard</strong> is to preserve the readings available at decision time. Substituting later corrections made the linear model appear more accurate and changed 13 alerts. These forecasts play no part in the lighting savings calculation.</p>
 </section>
 </main>
 <footer><strong>Sources</strong>
