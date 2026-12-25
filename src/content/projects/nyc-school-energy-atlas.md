@@ -1,6 +1,6 @@
 ---
 title: "Which NYC School Buildings Would I Audit First?"
-description: "Why did P.S. 273 rank 27th on my audit list and disappear from the map? I used dbt and Python to trace how one eligibility rule changed 16 of 100 school buildings."
+description: "P.S. 273 ranked 27th on my audit list but never appeared on the map. I used dbt and Python to test which 100 NYC school buildings I’d review first."
 date: 2026-12-22
 langs: [Python, SQL, JavaScript, YAML]
 tags: ["Analytics Engineering", "Data Science", "Data Engineering", "Machine Learning", "GIS", "Energy", "Open Data", "Education"]
@@ -17,7 +17,7 @@ P.S. 273 in Queens came in 27th out of 884 buildings when I ranked them for an e
 
 Imagine you’re on the facilities team. You have time to review 100 buildings, and I’ve just handed you a list and a map that disagree about number 27.
 
-I approached this project the way I would as a data scientist on an analytics engineering team. I wanted to see how well I could predict a building’s next energy reading. I also wanted to be able to sit down with you, pull up the records for your school and explain how it got on the list.
+I approached this project the way I would as a data scientist on an analytics engineering team. I wanted to be able to sit down with you, pull up the records for your school and explain how it got on the list. And if I went to the trouble of building a predictive model, I wanted to know whether it would help us make better use of those 100 visits.
 
 **[Explore the NYC School Energy Atlas](/nyc-school-energy-atlas/)**
 
@@ -62,7 +62,7 @@ In 2024, Q273 had a single entry and an EUI of 214.6. That’s enough to put it 
 
 ---
 
-## 3. Why I Built Two Tables in dbt
+## 3. Who Belongs on the Map?
 
 If I’d used the map’s data to make the audit list, I’d have lost P.S. 273 from both.
 
@@ -94,7 +94,7 @@ My first estimate was the previous year’s reading. My second adjusted that num
 
 On the 812 buildings I could score, the weather adjustment brought mean absolute error down from 12.355 to 11.652, a **5.7% improvement**.
 
-How many buildings changed places on my list of 100? Zero.
+How many new buildings made it onto my list of 100? Zero.
 
 I’d multiplied every building’s reading by the same positive number. If I increase 100 and 200 by 3.14%, I get 103.14 and 206.28. I could have worked that part out before writing a line of Python.
 
@@ -153,9 +153,48 @@ I hadn’t improved a single prediction. I’d replaced all 12 buildings with un
 
 ---
 
-## 7. What I’d Send the Facilities Team
+## 7. What If I Asked the Model a Different Question?
 
-I’d start with the 100 highest readings in the previous report and flag any gaps in each building’s history. Here’s what I’d put next to number 27.
+Up to this point I’d been asking, “How much energy per square foot will this building use?” But if you’re the person scheduling the visits, you might reasonably ask me, “How many of the buildings you’re sending me to will actually have high readings?”
+
+I went back to the 884 buildings. I kept the same 100 slots and the same cutoff of 123.725. This time I trained a logistic regression and a random forest classifier to estimate the probability of clearing it.
+
+I added a small dbt model, `mart_audit_outcomes`, on top of the annual pairs. It calculates the cutoff using everyone who qualified that year. It also leaves the answer blank if I can’t match the next report. I’d have a hard time explaining to a facilities manager why I counted a building as low-use simply because its reading was missing.
+
+**Remember the map of Queens?** One in three of the Queens buildings I mapped had high readings all three years. I was curious whether knowing the borough would help me pick a better 100.
+
+I first gave logistic regression just the distance between the last reading and the cutoff. It picked the same 100 as sorting the readings myself. Once I added borough, four Queens buildings made their way onto the 2025 list. All four went on to clear the cutoff.
+
+Then I looked at the four buildings I’d taken off.
+
+![The four Queens buildings added by logistic regression and all four buildings they replaced exceeded the 2025 cutoff.](/nyc-school-energy-atlas/queens-audits.png)
+
+All four of those cleared it, too. In fact, the buildings I’d taken off averaged **54.0** above the cutoff. The ones I’d added averaged **42.3**. You can [look up the buildings that changed places](/nyc-school-energy-atlas/#audit-swaps) in the Atlas.
+
+## 8. How Far Above the Cutoff?
+
+Consider Q042 in Queens and R058 on Staten Island. My model gave Q042 about a 90% chance of exceeding the cutoff and R058 about an 86% chance. If I had one spot left and went by probability alone, I’d take Q042.
+
+But by how much would each building exceed it? I fit a second regression using only earlier cases that had cleared their own cutoffs. Then I multiplied each probability by the estimated gap if the building crossed. That gave me its **expected excess EUI**.
+
+| Code | Chance × gap if high | Expected excess |
+|---|---:|---:|
+| Q042 | 90.0% × 43.1 | 38.8 |
+| R058 | 85.9% × 49.9 | 42.9 |
+
+Now I’d take R058. When the report came out, Q042 had an EUI of 156.3 and R058 came in at 176.0. Both were high. The question I asked changed which building I’d call first.
+
+I repeated the exercise for 2022 through 2025, each time training on earlier results starting in 2019. I set each year’s cutoff before checking who cleared it. With 100 slots a year, the latest report found **351 confirmed high readings**. Logistic regression found **352**. The one extra came in 2023. Linear regression and the random forest classifier found 350 each. Expected excess found 351.
+
+I also checked whether ranking by expected excess reached buildings with larger combined gaps. The last report did slightly better in all four years. The two lists had the same buildings with missing results each year, so those missing readings couldn’t account for the difference.
+
+A building can appear in several years, and each method had 30 missing results across its 400 selections. I’d want to see the rule hold up on a fresh report before changing how we assign visits. You can [compare the five methods year by year](/nyc-school-energy-atlas/#audits).
+
+---
+
+## 9. What I’d Send the Facilities Team
+
+I’d start with the 100 highest readings in the previous report and flag any gaps in each building’s history. I’d use the pattern in Queens to ask about operating hours across the borough. I’d keep the same selection rule citywide. Here’s what I’d put next to number 27.
 
 > **P.S. 273, Queens · Q273**
 >
@@ -163,6 +202,6 @@ I’d start with the 100 highest readings in the previous report and flag any ga
 
 I’d ask the facilities team to check the meter records, floor area and operating hours before estimating savings. A school that runs an evening program has a different schedule from one that closes at three.
 
-When the next report comes out, I’d bring the original 100 picks back to the team, including the ones we still can’t score. I’d be especially interested in what they found at P.S. 273. Their answer could change how I handle every shared lot in the next round.
+Of my 100 picks in 2025, 84 came in high, four came in at or below the cutoff, and 12 had no usable result. I’d bring those 12 back to the team, too. I’d be especially interested in what they found at P.S. 273. Their answer could change how I handle every shared lot in the next round.
 
 [Explore the interactive map](/nyc-school-energy-atlas/) · [Compare the forecasts](/nyc-school-energy-atlas/#history) · [Try the lighting calculator with fictional school budgets](/nyc-school-energy-atlas/#funding)
