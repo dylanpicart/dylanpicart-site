@@ -1,6 +1,6 @@
 ---
 title: "Which NYC School Buildings Would I Audit First?"
-description: "P.S. 273 ranked 27th on my audit list but never appeared on the map. I used dbt and Python to test which 100 NYC school buildings I’d review first."
+description: "P.S. 273 ranked 27th on my audit list but never appeared on the map. I used dbt and Python to rank NYC school buildings and see what 50 more inspections could tell us."
 date: 2026-12-22
 langs: [Python, SQL, JavaScript, YAML]
 tags: ["Analytics Engineering", "Data Science", "Data Engineering", "Machine Learning", "GIS", "Energy", "Open Data", "Education"]
@@ -19,7 +19,7 @@ Imagine you’re on the facilities team. You have time to review 100 buildings, 
 
 I approached this project the way I would as a data scientist on an analytics engineering team. I wanted to be able to sit down with you, pull up the records for your school and explain how it got on the list. And if I went to the trouble of building a predictive model, I wanted to know whether it would help us make better use of those 100 visits.
 
-**[Explore the NYC School Energy Atlas](/nyc-school-energy-atlas/)**
+**[Explore the NYC School Energy Atlas](/nyc-school-energy-atlas/)** · [Try the inspection slider](#inspection-capacity)
 
 ---
 
@@ -157,7 +157,7 @@ I hadn’t improved a single prediction. I’d replaced all 12 buildings with un
 
 Up to this point I’d been asking, “How much energy per square foot will this building use?” But if you’re the person scheduling the visits, you might reasonably ask me, “How many of the buildings you’re sending me to will actually have high readings?”
 
-I went back to the 884 buildings. I kept the same 100 slots and the same cutoff of 123.725. This time I trained a logistic regression and a random forest classifier to estimate the probability of clearing it.
+I went back to the 884 buildings. I kept the same 100 slots and the same cutoff of 123.725. This time I asked a logistic regression model to estimate the probability of clearing it. I also tried a random forest and XGBoost to see whether the relationship changed at different levels of energy use.
 
 I added a small dbt model, `mart_audit_outcomes`, on top of the annual pairs. It calculates the cutoff using everyone who qualified that year. It also leaves the answer blank if I can’t match the next report. I’d have a hard time explaining to a facilities manager why I counted a building as low-use simply because its reading was missing.
 
@@ -170,6 +170,8 @@ Then I looked at the four buildings I’d taken off.
 ![The four Queens buildings added by logistic regression and all four buildings they replaced exceeded the 2025 cutoff.](/nyc-school-energy-atlas/queens-audits.png)
 
 All four of those cleared it, too. In fact, the buildings I’d taken off averaged **54.0** above the cutoff. The ones I’d added averaged **42.3**. You can [look up the buildings that changed places](/nyc-school-energy-atlas/#audit-swaps) in the Atlas.
+
+I was still curious about Queens. If two buildings had readings ten points above the cutoff, would those ten points tell me something different in Queens? I let the model learn a separate relationship for Queens by multiplying the gap by a Queens indicator. That gave me the same number of confirmed high readings as the original logistic model in each of the four years.
 
 ## 8. How Far Above the Cutoff?
 
@@ -184,17 +186,37 @@ But by how much would each building exceed it? I fit a second regression using o
 
 Now I’d take R058. When the report came out, Q042 had an EUI of 156.3 and R058 came in at 176.0. Both were high. The question I asked changed which building I’d call first.
 
-I repeated the exercise for 2022 through 2025, each time training on earlier results starting in 2019. I set each year’s cutoff before checking who cleared it. With 100 slots a year, the latest report found **351 confirmed high readings**. Logistic regression found **352**. The one extra came in 2023. Linear regression and the random forest classifier found 350 each. Expected excess found 351.
+I tested each October decision in order. For 2022, I trained on the 2019 through 2021 outcomes. For 2023, I added the 2022 results. I kept going through 2025. A building could come back the following year, but its future reading could never help me pick it.
 
-I also checked whether ranking by expected excess reached buildings with larger combined gaps. The last report did slightly better in all four years. The two lists had the same buildings with missing results each year, so those missing readings couldn’t account for the difference.
+Across four years at 100 slots a year, the last report found **351 confirmed high readings**. Both logistic models found **352**, with the extra case in 2023. Linear regression, random forest and XGBoost each found 350. Expected excess found 351. I also added up the observed gaps above the cutoff. The last report edged out expected excess all four years, with the same missing cases on both lists.
 
-A building can appear in several years, and each method had 30 missing results across its 400 selections. I’d want to see the rule hold up on a fresh report before changing how we assign visits. You can [compare the five methods year by year](/nyc-school-energy-atlas/#audits).
+I checked the probabilities, too. Logistic regression and XGBoost had almost identical average squared probability errors. Look at just the 116 cases where XGBoost gave a building between a 40% and 60% chance of going over, though. The average prediction was **45.2%**. Only **27.6%** went over. I’d want to know that before quoting a probability to a principal.
+
+<a id="inspection-capacity"></a>
+
+## 9. What Would We Get From 50 More Inspections?
+
+Somewhere along the way I realized I’d spent quite a bit of time debating which schools should make the first 100. I hadn’t asked what we’d find at number 101.
+
+Suppose you found the funding to review 150 buildings. I’d already ranked all 884. I could keep the first 100 names in place and pull up the next 50. In 2025, going by the last report, **44 of those 50** came in high. One came in at or below the cutoff. Five had no usable result.
+
+Try moving the slider to 150. Then switch the year to 2023.
+
+<iframe title="Compare 25 to 200 school inspections across four years and seven rankings" src="/nyc-school-energy-atlas/?view=capacity" loading="lazy" style="display:block;width:100%;height:686px;border:0;margin:1.2rem 0;background:transparent"></iframe>
+
+[Open the full comparison and download the results](/nyc-school-energy-atlas/#audits)
+
+**In 2023, the same 50 extra places turned up 25 high readings.** Across all eligible buildings, I could confirm 120 high readings that year, compared with 223 in 2025. I’d show a facilities director both years before asking for a bigger budget.
+
+The slider also helped me explain two numbers that can sound contradictory. In 2025, 84 of the 88 buildings I could check on the first list came in high. That’s **95.5% precision**. Those same 84 buildings accounted for **37.7%** of the 223 known high readings. That’s recall. At 150 slots, recall rose to **57.4%** while precision stayed around 96%.
+
+There’s a reason I let you change the ranking, too. At 50 reviews per year, XGBoost found 179 confirmed high readings across four years against 175 for the last report. The two lists had 13 and 16 unknowns, respectively. At 100 reviews a year, XGBoost came in one behind. I’d settle on a rule before the next report arrives and see how it holds up.
 
 ---
 
-## 9. What I’d Send the Facilities Team
+## 10. What I’d Send the Facilities Team
 
-I’d start with the 100 highest readings in the previous report and flag any gaps in each building’s history. I’d use the pattern in Queens to ask about operating hours across the borough. I’d keep the same selection rule citywide. Here’s what I’d put next to number 27.
+I’d sort the previous report from highest to lowest EUI and draw the line where the team runs out of time for visits. I’d flag any gaps in each building’s history. I’d use the pattern in Queens to ask about operating hours across the borough. I’d keep the same selection rule citywide. Here’s what I’d put next to number 27.
 
 > **P.S. 273, Queens · Q273**
 >
